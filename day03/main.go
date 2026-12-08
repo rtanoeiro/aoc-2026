@@ -41,15 +41,8 @@ func slideGrid(input []string) (string, string, error) {
 	for grid := 1; grid <= maxGridScan; grid++ {
 		for i := 0; i < gridHeight; i++ {
 			for j := 0; j < gridWidth; j++ {
-
-				if checkCorners(i, j, grid, input) {
-					squares++
-					rotatedSquares++
-				}
-
-				// the check on the rotated grid needs to check rotations
-				// of the gridzie up to its size
-				rotatedSquares += checkCornersV2(i, j, grid, input)
+					squares+= checkCorners(i, j, grid, input, false)
+					rotatedSquares+=checkCorners(i, j, grid, input, true)
 			}
 		}
 	}
@@ -59,23 +52,28 @@ func slideGrid(input []string) (string, string, error) {
 
 // checkCorners checks all cornes in the matrix
 // "i" is the current row, and "j" is the current column
-func checkCorners(i, j, gridSize int, input []string) bool {
+func checkCorners(i, j, gridSize int, input []string, rotation bool) int {
 	//slog.Info("checking location", "i", i, "j", j, "grid size", gridSize)
 
+	squares := 0
 	if i+gridSize >= len(input[0]) {
-		return false
+		return squares
 	}
 
 	if j+gridSize >= len(input) {
-		return false
+		return squares
 	}
 
 	if getCharAtLocation(input[i], j) == "#" && getCharAtLocation(input[i], j+gridSize) == "#" && getCharAtLocation(input[i+gridSize], j) == "#" && getCharAtLocation(input[i+gridSize], j+gridSize) == "#" {
 		slog.Info("found tree", "i", i, "j", j, "grid size", gridSize)
-		return true
+		squares++
 	}
 
-	return false
+	if rotation {
+		squares += rotateAndCheck(i, j, gridSize, input)
+	}
+
+	return squares
 }
 
 func getCharAtLocation(text string, location int) string {
@@ -86,13 +84,7 @@ func getCharAtLocation(text string, location int) string {
 	return text[location : location+1]
 }
 
-// checkCorners checks all cornes in the matrix, even for rotated squares
-// "i" is the current row, and "j" is the current column
-// the pattern for rotated squares is, the position shift of "j" in a line "i"
-// startint at 0, needs to match the position line shift of the tree
-// i.e in a grid that is 5x5, a tree starting at 0,1, needs to have the next tree
-// at 1,5, instead of 0,5
-func checkCornersV2(i, j, gridSize int, input []string) int {
+func rotateAndCheck(i, j, gridSize int, input []string) int {
 	rotatedTrees := 0
 	// Position i,j is an anchor, we rotate from there
 	slog.Info("checking location", "i", i, "j", j, "grid size", gridSize)
